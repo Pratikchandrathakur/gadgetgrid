@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, ArrowLeft, Package } from 'lucide-react';
+import { ShoppingCart, ArrowLeft, Package, Box } from 'lucide-react';
 import { useCart } from '@/contexts/CartContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { Helmet } from 'react-helmet-async';
+import Product3DViewer from '@/components/Product3DViewer';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -13,6 +15,7 @@ const ProductDetail = () => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [viewMode, setViewMode] = useState('image'); // 'image' or '3d'
   const { addToCart } = useCart();
   const { isAuthenticated } = useAuth();
   
@@ -85,34 +88,60 @@ const ProductDetail = () => {
           </Button>
 
           <div className="grid lg:grid-cols-2 gap-12">
-            {/* Images */}
+            {/* Images & 3D Viewer */}
             <div>
-              <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-8 mb-4 border border-slate-700/50">
-                <img
-                  src={product.images[selectedImage]}
-                  alt={product.name}
-                  className="w-full h-96 object-cover rounded-xl"
-                  data-testid="product-main-image"
-                />
-              </div>
-              {product.images.length > 1 && (
-                <div className="grid grid-cols-4 gap-4">
-                  {product.images.map((image, index) => (
-                    <button
-                      key={index}
-                      onClick={() => setSelectedImage(index)}
-                      className={`bg-slate-800 rounded-lg p-2 border-2 transition-all ${
-                        selectedImage === index
-                          ? 'border-cyan-500'
-                          : 'border-slate-700 hover:border-slate-600'
-                      }`}
-                      data-testid={`thumbnail-${index}`}
-                    >
-                      <img src={image} alt={`${product.name} ${index + 1}`} className="w-full h-20 object-cover rounded" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <Tabs defaultValue="image" className="w-full" onValueChange={setViewMode}>
+                <TabsList className="grid w-full grid-cols-2 mb-4 bg-slate-900 border border-slate-700">
+                  <TabsTrigger value="image" className="data-[state=active]:bg-cyan-500 data-[state=active]:text-white">
+                    <Package className="w-4 h-4 mr-2" />
+                    Images
+                  </TabsTrigger>
+                  <TabsTrigger value="3d" className="data-[state=active]:bg-cyan-500 data-[state=active]:text-white">
+                    <Box className="w-4 h-4 mr-2" />
+                    3D View
+                  </TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="image" className="mt-0">
+                  <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-8 mb-4 border border-slate-700/50">
+                    <img
+                      src={product.images[selectedImage]}
+                      alt={product.name}
+                      className="w-full h-96 object-cover rounded-xl"
+                      data-testid="product-main-image"
+                    />
+                  </div>
+                  {product.images.length > 1 && (
+                    <div className="grid grid-cols-4 gap-4">
+                      {product.images.map((image, index) => (
+                        <button
+                          key={index}
+                          onClick={() => setSelectedImage(index)}
+                          className={`bg-slate-800 rounded-lg p-2 border-2 transition-all ${
+                            selectedImage === index
+                              ? 'border-cyan-500'
+                              : 'border-slate-700 hover:border-slate-600'
+                          }`}
+                          data-testid={`thumbnail-${index}`}
+                        >
+                          <img src={image} alt={`${product.name} ${index + 1}`} className="w-full h-20 object-cover rounded" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+                
+                <TabsContent value="3d" className="mt-0">
+                  <div className="h-[500px] rounded-2xl overflow-hidden border border-slate-700/50">
+                    <Product3DViewer category={product.category} />
+                  </div>
+                  <div className="mt-4 bg-slate-900/50 border border-cyan-500/30 rounded-xl p-4">
+                    <p className="text-slate-300 text-sm text-center">
+                      🖱️ <span className="text-cyan-400 font-semibold">Drag to rotate</span> • <span className="text-cyan-400 font-semibold">Scroll to zoom</span> • Explore every angle
+                    </p>
+                  </div>
+                </TabsContent>
+              </Tabs>
             </div>
 
             {/* Product Info */}
